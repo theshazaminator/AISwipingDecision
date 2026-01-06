@@ -1,0 +1,67 @@
+import torch
+import torch.nn as nn
+from sklearn.preprocessing import StandardScaler
+from sklearn.model_selection import train_test_split
+import numpy as np
+import pandas as pd
+import csv
+
+X = pd.read_csv(r"C:\Users\Shawzub\Downloads\NEW Try\Profile swipes\NEED CLEANING\ML-Ready\MAPAB-IandB.csv", header=None)
+y = pd.read_csv(r"C:\Users\Shawzub\Downloads\NEW Try\Profile swipes\NEED CLEANING\ML-Ready\MAPAB-Swipe.csv", header=None)
+
+X = X.to_numpy()
+y = y.to_numpy()
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size = 0.2, random_state=2)
+
+sc = StandardScaler()
+X_train = sc.fit_transform(X_train)
+X_test = sc.transform(X_test)
+
+X_train = torch.tensor(X_train, dtype=torch.float32)
+X_test = torch.tensor(X_test, dtype=torch.float32)
+y_train = torch.tensor(y_train, dtype=torch.float32)
+y_test = torch.tensor(y_test, dtype=torch.float32)
+
+class LogisticRegression(nn.Module):
+  def init(self, n_input):
+    super(LogisticRegression, self).init()
+    self.model = nn.Sequential(
+    nn.Linear(2,100),
+    nn.ReLU(),
+    nn.Linear(100,100),
+    nn.ReLU(),
+    nn.Linear(100,1),
+    nn.Sigmoid()
+)
+
+def forward(self, x):
+    y_predicted = self.model(x)
+    return y_predicted
+
+num_epochs = 1000
+learning_rate = 0.0001
+
+model = LogisticRegression(2)
+
+criterion = nn.BCELoss()
+optimizer = torch.optim.Adam(model.parameters(), lr = learning_rate)
+
+for epoch in range(num_epochs):
+  y_predicted = model(X_train)
+  loss = criterion(y_predicted, y_train)
+
+loss.backward()
+
+optimizer.step()
+
+optimizer.zero_grad()
+
+if (epoch+1) % 100 == 0:
+    print(f'epoch: {epoch+1}, loss = {loss.item():.4f}')
+
+with torch.no_grad():
+  y_predicted = model(X_test)
+  y_predicted_cls = y_predicted.round()
+  acc = y_predicted_cls.eq(y_test).sum() / float(y_test.shape[0])
+  print(f'accuracry = {acc:.4f}')
